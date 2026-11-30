@@ -1,30 +1,41 @@
+/* Шрифты и палитра как в первоначальном артефакте «Йога-практика»: Fraunces (заголовки, числа) и Work Sans (текст), файлы лежат в fonts/.
+   В файлах шрифтов нет кириллицы (так же, как в артефакте), поэтому русские буквы рисуются запасным шрифтом системы: serif у заголовков, system-ui у текста. */
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/fraunces-400.woff2) format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/fraunces-500.woff2) format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/fraunces-600.woff2) format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/fraunces-700.woff2) format('woff2'); }
+@font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/worksans-400.woff2) format('woff2'); }
+@font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/worksans-500.woff2) format('woff2'); }
+@font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/worksans-600.woff2) format('woff2'); }
+@font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/worksans-700.woff2) format('woff2'); }
 :root {
-  --canvas: #f3f6ef; --ink: #000000; --ink-soft: #1f2a22; --hairline: #e4e9df; --card: #fdfdfb;
-  --sage: #8fa98b; --sage-deep: #5c7a58; --sage-tint: #e4ede0; --powder: #f3dcd3; --powder-tint: #fbe9e3;
-  --terracotta: #b06a4a; --sand: #efe6d9; --overlay: rgba(31, 42, 34, .42); --shadow: rgba(31, 42, 34, .07);
-  --bar: rgba(253, 253, 251, .94); --on-sage: #fff; --danger: #b0473a;
-  --font: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --canvas: #F8F4F6; --ink: #524A5A; --ink-soft: #9C93A3; --hairline: #EBE0E9; --card: #FFFFFF;
+  --sage: #A9C7B8; --sage-deep: #6E9782; --sage-tint: #E9F2EC; --powder: #FAE9E3; --powder-tint: #FAE6ED;
+  --terracotta: #CC8873; --sand: #EFEDE4; --overlay: rgba(43, 46, 40, .42); --shadow: rgba(82, 74, 90, .07);
+  --bar: rgba(255, 255, 255, .94); --on-sage: #fff; --danger: #C1728C;
+  --font: 'Work Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces', serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --canvas: #141b16; --ink: #ffffff; --ink-soft: #e6eee7; --hairline: #2a352c; --card: #1c251e;
-    --sage: #7c9a78; --sage-deep: #a9c8a4; --sage-tint: #26352a; --powder: #43302a; --powder-tint: #33241f;
-    --terracotta: #e09a78; --sand: #332e25; --overlay: rgba(0, 0, 0, .6); --shadow: rgba(0, 0, 0, .3);
-    --bar: rgba(28, 37, 30, .94); --danger: #e68b7d; color-scheme: dark;
+    --canvas: #1E1B22; --ink: #F1ECF3; --ink-soft: #B3AABB; --hairline: #3A343F; --card: #28242D;
+    --sage: #6E9782; --sage-deep: #A9C7B8; --sage-tint: #2A3A31; --powder: #45302B; --powder-tint: #402632;
+    --terracotta: #E0A08C; --sand: #34312A; --overlay: rgba(0, 0, 0, .6); --shadow: rgba(0, 0, 0, .3);
+    --bar: rgba(40, 36, 45, .94); --danger: #E39AB2; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --canvas: #141b16; --ink: #ffffff; --ink-soft: #e6eee7; --hairline: #2a352c; --card: #1c251e;
-  --sage: #7c9a78; --sage-deep: #a9c8a4; --sage-tint: #26352a; --powder: #43302a; --powder-tint: #33241f;
-  --terracotta: #e09a78; --sand: #332e25; --overlay: rgba(0, 0, 0, .6); --shadow: rgba(0, 0, 0, .3);
-  --bar: rgba(28, 37, 30, .94); --danger: #e68b7d; color-scheme: dark;
+  --canvas: #1E1B22; --ink: #F1ECF3; --ink-soft: #B3AABB; --hairline: #3A343F; --card: #28242D;
+  --sage: #6E9782; --sage-deep: #A9C7B8; --sage-tint: #2A3A31; --powder: #45302B; --powder-tint: #402632;
+  --terracotta: #E0A08C; --sand: #34312A; --overlay: rgba(0, 0, 0, .6); --shadow: rgba(0, 0, 0, .3);
+  --bar: rgba(40, 36, 45, .94); --danger: #E39AB2; color-scheme: dark;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
 body {
-  --text-stroke: 0.15px; /* контрастное сглаживание шрифтов: +50% к прежним 0.1px */
+  --text-stroke: 0px; /* с 2.2.0 обводка шрифта убрана: оформление как в артефакте «Йога-практика» */
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
   -webkit-text-stroke: var(--text-stroke);
   font-family: var(--font); background: var(--canvas); color: var(--ink); font-size: 16px; line-height: 1.35;
@@ -348,3 +359,9 @@ input[type="checkbox"], input[type="radio"] { font-size: inherit !important; }
 .hstat b.neg { color: var(--danger); }
 .hstat span { font-size: 12px; color: var(--ink-soft); line-height: 1.25; }
 @media (max-width: 380px) { .hstat b { font-size: 17px; } }
+
+/* ---- 2.2.0: шрифты как в артефакте «Йога-практика» ---- */
+h1, h2, h3, .title, .h2, .h3, .num, .hstat b, .stat b, .avatar, .sheet-title, .head .ttl { font-family: var(--font-display); }
+.title, .h2, .h3 { font-weight: 600; }
+.faq-part, .faq-item { font-family: "Times New Roman", Times, serif; }
+.home-head .eyebrow::first-letter { text-transform: uppercase; }

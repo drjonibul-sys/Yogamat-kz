@@ -112,7 +112,7 @@
     App.setPref('theme', mode);
     const el = document.documentElement; const explicit = mode === 'light' || mode === 'dark';
     if (explicit) el.setAttribute('data-theme', mode); else el.removeAttribute('data-theme');
-    metas.forEach((x) => { if (explicit) { x.m.removeAttribute('media'); x.m.setAttribute('content', mode === 'dark' ? '#141B16' : '#F3F6EF'); } else { if (x.media) x.m.setAttribute('media', x.media); x.m.setAttribute('content', x.content); } });
+    metas.forEach((x) => { if (explicit) { x.m.removeAttribute('media'); x.m.setAttribute('content', mode === 'dark' ? '#1E1B22' : '#F8F4F6'); } else { if (x.media) x.m.setAttribute('media', x.media); x.m.setAttribute('content', x.content); } });
   };
   if (App.prefs.theme === 'light' || App.prefs.theme === 'dark') App.setTheme(App.prefs.theme);
 
