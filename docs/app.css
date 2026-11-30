@@ -337,3 +337,14 @@ textarea.inp { min-height: 84px; resize: vertical; }
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 input, select, textarea { font-size: 16px !important; }
 input[type="checkbox"], input[type="radio"] { font-size: inherit !important; }
+
+/* ---- 2.1.0: главная в логике артефакта «Йога-практика» ---- */
+.home-head { display: flex; flex-direction: column; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--hairline); }
+.home-head .eyebrow { font-size: 14px; }
+.home-head .title { font-size: 21px; margin: 0; line-height: 1.15; }
+.hstats { display: flex; gap: 14px; }
+.hstat { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hstat b { font-size: 19px; line-height: 1.2; white-space: nowrap; }
+.hstat b.neg { color: var(--danger); }
+.hstat span { font-size: 12px; color: var(--ink-soft); line-height: 1.25; }
+@media (max-width: 380px) { .hstat b { font-size: 17px; } }

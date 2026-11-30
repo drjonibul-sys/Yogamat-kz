@@ -198,33 +198,42 @@
   App.paidDateForm = paidDateForm;
 
   /* ---------- Обзор ---------- */
+  /* Главная в логике артефакта «Йога-практика»: дата и название → три показателя → «Сегодня» (действия) → аренда → «Требуют внимания» → «Последние посещения» */
   function overview() {
-    const hr = new Date().getHours();
-    const greet = hr < 12 ? 'Доброе утро' : hr < 18 ? 'Добрый день' : 'Добрый вечер';
     const u = store.currentUser; const cards = [];
-    const stat = (ic, title, value, onclick) => h('button', { class: 'stat', type: 'button', onclick }, h('div', { class: 'ic' }, icon(ic)), h('b', { class: 'num' }, String(value)), h('span', null, title));
-    const ending = store.endingSoon(); const tv = store.todayVisits();
-    cards.push(h('div', { class: 'stats' }, stat('people', 'Клиентов', store.state.clients.length, () => App.go('/clients')),
-      stat('calendar', 'Занятий сегодня', tv.length, () => App.go('/visits')), stat('alert', 'Заканчиваются', ending.length, () => document.getElementById('ending') && document.getElementById('ending').scrollIntoView({ behavior: 'smooth' }))));
+    const now = new Date(); const y = now.getFullYear(); const m = now.getMonth() + 1;
+    const tagOf = (left) => (left <= 1 ? pill('мало', 'warn') : pill('скоро', 'sand'));
     if (App.update && App.update.state === 'new') cards.push(h('div', { class: 'card tint' }, h('div', { class: 'h3' }, 'Доступна версия ' + App.update.version), h('div', { class: 'small soft' }, 'Установлена ' + Studio.APP_VERSION + '. Обновление применится после перезапуска.'), h('button', { class: 'btn', type: 'button', onclick: () => App.installUpdate() }, 'Обновить')));
-    if (u && !store.hasQuestion(u.id)) cards.push(h('button', { class: 'card warn', type: 'button', style: { textAlign: 'left' }, onclick: () => App.questionForm() }, h('div', { class: 'row' }, icon('key'), h('div', { class: 'grow' }, h('div', { class: 'h3' }, 'Задайте контрольный вопрос'), h('div', { class: 'soft small' }, 'Без него забытый PIN не восстановить.')), icon('chev', 'chev'))));
+    if (u && !store.hasQuestion(u.id)) cards.push(h('button', { class: 'card warn', type: 'button', style: { textAlign: 'left' }, onclick: () => App.questionForm() }, h('div', { class: 'row' }, icon('key'), h('div', { class: 'grow' }, h('div', { class: 'h3' }, 'Задайте контрольный вопрос'), h('div', { class: 'small soft' }, 'Без него забытый PIN не восстановить.')), icon('chev', 'chev'))));
     if (store.saveError) cards.push(h('div', { class: 'card warn' }, h('div', { class: 'row top' }, icon('alert'), h('div', { class: 'small' }, store.saveError))));
-    cards.push(h('div', { class: 'row' },
-      h('button', { class: 'btn', type: 'button', onclick: () => (store.isAdmin ? saleForm(null) : clientForm(null)) }, icon('plus'), 'Добавить клиента'),
-      h('button', { class: 'btn soft-btn', type: 'button', onclick: () => markVisitForm() }, icon('check'), 'Отметить визит')));
+
+    /* Сегодня: действия */
+    cards.push(section('Сегодня'));
+    cards.push(h('button', { class: 'btn', type: 'button', onclick: () => markVisitForm() }, icon('check'), 'Отметить посещение'));
+    cards.push(h('button', { class: 'btn soft-btn', type: 'button', onclick: () => (store.isAdmin ? saleForm(null) : clientForm(null)) }, icon('plus'), store.isAdmin ? 'Продать абонемент' : 'Добавить клиента'));
+
+    /* аренда */
     if (store.isAdmin && store.state.rentSettings) {
       const unpaid = store.unpaidRentPeriods();
       if (unpaid.length) {
         const missed = store.missedRentPeriods(); const cur = store.currentRentPeriod();
         const line = missed.length ? 'Просрочено: ' + missed.map((p) => RU.months[p.month - 1].toLowerCase()).join(', ') : (cur && !cur.paid ? 'Оплатите аренду за ' + RU.months[cur.month - 1].toLowerCase() : '');
-        cards.push(h('button', { class: 'card warn', type: 'button', style: { textAlign: 'left' }, onclick: () => App.go('/rent') }, h('div', { class: 'row' }, icon('key'), h('div', { class: 'grow' }, h('b', null, 'Аренда · ' + RU.money(store.state.rentSettings.monthlyAmount)), h('div', { class: 'small soft' }, line)), icon('chev', 'chev'))));
+        cards.push(h('button', { class: 'card warn', type: 'button', style: { textAlign: 'left' }, onclick: () => App.go('/rent') }, h('div', { class: 'row' }, icon('key'), h('div', { class: 'grow' }, h('b', null, 'Аренда · ' + RU.money(store.state.rentSettings.monthlyAmount)), h('div', { class: 'small soft' }, line)))));
       }
     }
+
+    /* Требуют внимания */
+    const ending = store.endingSoon();
+    cards.push(h('div', { id: 'ending' }), section('Требуют внимания'));
+    cards.push(ending.length ? h('div', { class: 'card flat' }, ending.map((e) => listRow([avatar(e.client.name, 40), h('div', { class: 'grow' }, h('div', { class: 'trunc', style: { fontWeight: 600 } }, e.client.name), h('div', { class: 'soft small' }, e.reason)), tagOf(e.subscription.visitsLeft)], () => App.go('/client/' + e.client.id))))
+      : h('div', { class: 'card' }, h('div', { class: 'soft' }, 'Пока всё спокойно — ни у кого не заканчивается абонемент.')));
+
+    /* долги — только администратору */
     if (store.isAdmin) {
-      const debts = store.unpaidSubscriptions();
+      const debts = store.unpaidSubscriptions().filter((s) => store.client(s.clientID));
       if (debts.length) {
         const rows = debts.sort((a, b) => (a.purchaseDate < b.purchaseDate ? 1 : -1)).slice(0, 4).map((s) => {
-          const c = store.client(s.clientID); if (!c) return null;
+          const c = store.client(s.clientID);
           return h('div', { class: 'list-row' }, h('button', { class: 'grow', type: 'button', style: { textAlign: 'left', minWidth: 0 }, onclick: () => App.go('/client/' + c.id) },
             h('div', { class: 'trunc', style: { fontWeight: 600 } }, c.name), h('div', { class: 'soft small trunc' }, '«' + s.tariffName + '» · куплен ' + RU.shortDate(s.purchaseDate))),
             h('button', { class: 'btn sm soft-btn', type: 'button', onclick: () => { store.setPaid(s.id, true); toast('Оплата отмечена'); } }, 'Оплачено'));
@@ -232,30 +241,28 @@
         cards.push(section('Ждут оплаты'), h('div', { class: 'card flat' }, rows), debts.length > 4 ? h('button', { class: 'link', type: 'button', onclick: () => App.go('/debts') }, 'Все долги (' + debts.length + ')') : null);
       }
     }
-    // идут сейчас
-    const nowMin = RU.minutesOf(new Date());
-    const running = store.classesOn(today()).filter((c) => c.startMinutes <= nowMin && nowMin < c.startMinutes + c.durationMin);
-    if (running.length) {
-      cards.push(section('Сейчас'), h('div', { class: 'card flat' }, running.map((c) => listRow([h('div', { class: 'time' }, RU.classTime(c.startMinutes)),
-        h('div', { class: 'grow' }, h('div', { style: { fontWeight: 600 } }, c.name), h('div', { class: 'soft small' }, store.isSolo ? c.level + ' · ' + c.durationMin + ' мин' : store.trainerNames(c) + (c.hall ? ' · ' + c.hall : ''))),
-        pill(store.bookedCount(c.id, today()) + '/' + c.capacity)], () => rosterSheet(c.id, today())))));
-    }
-    cards.push(section('Сегодня'));
-    cards.push(tv.length ? h('div', { class: 'card flat' }, tv.map((v) => {
-      const c = store.client(v.clientID); const k = v.classID && store.studioClass(v.classID);
-      return listRow([avatar(c ? c.name : '?', 40), h('div', { class: 'grow' }, h('div', { class: 'trunc', style: { fontWeight: 600 } }, c ? c.name : '—'), h('div', { class: 'soft small trunc' }, (k ? k.name + ' · ' : '') + RU.time(new Date(v.createdAt))))], c ? () => App.go('/client/' + c.id) : null);
-    })) : h('div', { class: 'card' }, h('div', { class: 'h3' }, 'Сегодня ещё никого не отметили'), h('div', { class: 'soft small' }, 'Отметьте визит — занятие спишется с абонемента клиента.')));
-    cards.push(h('div', { id: 'ending' }), section('Заканчиваются'));
-    cards.push(ending.length ? h('div', { class: 'card flat' }, ending.map((e) => listRow([avatar(e.client.name, 40), h('div', { class: 'grow' }, h('div', { class: 'trunc', style: { fontWeight: 600 } }, e.client.name), h('div', { class: 'soft small' }, e.reason + ' · до ' + RU.longDay(e.subscription.expiryDate)))], () => App.go('/client/' + e.client.id))))
-      : h('div', { class: 'card' }, h('div', { class: 'soft' }, 'Пока ни у кого не заканчивается абонемент.')));
+
+    /* Последние посещения */
+    const recent = store.recentVisits(6);
+    cards.push(section('Последние посещения'));
+    cards.push(recent.length ? h('div', { class: 'card flat' }, recent.map((v) => { const c = store.client(v.clientID); const k = v.classID && store.studioClass(v.classID);
+      return listRow([avatar(c.name, 40), h('div', { class: 'grow' }, h('div', { class: 'trunc', style: { fontWeight: 600 } }, c.name), h('div', { class: 'soft small trunc' }, RU.shortDate(v.date) + (k ? ' · ' + k.name : ''))), pill('визит', 'gray')], () => App.go('/client/' + c.id)); }))
+      : h('div', { class: 'card' }, h('div', { class: 'soft' }, 'Пока нет отмеченных посещений.')));
     cards.push(h('div', { class: 'card flat' }, navRow('book', 'Справочник асан', '200 поз с техникой и ограничениями', '/catalog'), navRow('lotus', 'Комплексы для занятий', '15 практик по уровням', '/practices')));
 
-    const head = h('div', { class: 'row top' }, h('div', { class: 'grow stack s8' },
-      h('div', { class: 'title' }, greet + (u ? ', ' + u.name.split(' ')[0] : '')), h('div', { class: 'soft' }, RU.weekdayTitle(new Date())),
-      h('div', { class: 'row soft studio-line', style: { gap: '8px' } }, h('img', { src: store.logoSrc(), alt: '', width: 25, height: 25, style: { borderRadius: '7px', objectFit: 'contain' } }), store.state.studioName), App.offlineBadge()),
-      h('button', { class: 'icon-btn help-btn', type: 'button', 'aria-label': 'Инструкция', title: 'Инструкция', onclick: () => App.go('/faq') }, '?'),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Настройки', onclick: () => App.go('/settings') }, icon('gear')),
-      h('button', { class: 'avatar', type: 'button', 'aria-label': 'Мой аккаунт', onclick: () => App.accountSheet(), style: { width: '46px', height: '46px', border: '1px solid var(--sage)' } }, (u ? u.name : '?').trim()[0].toUpperCase()));
+    /* шапка: дата, название, три показателя */
+    const stat = (value, label, neg) => h('div', { class: 'hstat' }, h('b', { class: 'num' + (neg ? ' neg' : '') }, value), h('span', null, label));
+    const stats = [];
+    if (store.isAdmin) { const mn = store.netIncome(y, m); const tn = store.netIncomeTotal(); stats.push(stat(RU.money(mn), 'месяц после аренды', mn < 0), stat(RU.money(tn), 'накопительно после аренды', tn < 0)); }
+    stats.push(stat(String(store.activeSubscriptionsCount()), 'активных абон.'));
+    const head = h('div', { class: 'home-head' },
+      h('div', { class: 'row top' }, h('div', { class: 'grow stack s8' },
+        h('div', { class: 'soft eyebrow' }, RU.weekdayTitle(now)),
+        h('div', { class: 'row studio-title', style: { gap: '10px' } }, h('img', { src: store.logoSrc(), alt: '', width: 30, height: 30, style: { borderRadius: '8px', objectFit: 'contain' } }), h('h1', { class: 'title' }, store.state.studioName)), App.offlineBadge()),
+        h('button', { class: 'icon-btn help-btn', type: 'button', 'aria-label': 'Инструкция', title: 'Инструкция', onclick: () => App.go('/faq') }, '?'),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Настройки', onclick: () => App.go('/settings') }, icon('gear')),
+        h('button', { class: 'avatar', type: 'button', 'aria-label': 'Мой аккаунт', onclick: () => App.accountSheet(), style: { width: '46px', height: '46px', border: '1px solid var(--sage)' } }, (u ? u.name : '?').trim()[0].toUpperCase())),
+      h('div', { class: 'hstats' }, stats));
     return h('div', { class: 'page' }, head, ...cards);
   }
 

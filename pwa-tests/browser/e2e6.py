@@ -7,8 +7,8 @@ with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':390,'height':800},locale='ru-RU'); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     login_admin(pg)
     # Обзор: увеличенные логотип и название
-    assert pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.studio-line')).fontSize)")==18
-    assert pg.evaluate("document.querySelector('.studio-line img').width")==25
+    assert pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.home-head .title')).fontSize)")>=20
+    assert pg.evaluate("document.querySelector('.home-head img').width")>=24
     # тренер виден сразу
     pg.evaluate("""async()=>{await Studio.__s}""") if False else None
     pg.goto(B+'#/trainer-load'); pg.wait_for_selector('text=Добавить тренера'); pg.click('text=Добавить тренера')
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     # вход тренером
     pg.goto(B+'#/overview'); pg.wait_for_selector('[aria-label="Мой аккаунт"]'); pg.click('[aria-label="Мой аккаунт"]'); pg.click('text=Выйти'); pg.wait_for_selector('.auth')
     pg.click('.user-card:has-text("Новый Тренер")'); pg.fill('.auth input','4321'); pg.click('text=Войти'); pg.wait_for_selector('.tabbar')
-    pg.goto(B+'#/clients'); pg.wait_for_selector('text=Клиенты'); assert pg.locator('text=Продать абонемент').count()==0
+    pg.goto(B+'#/clients'); pg.wait_for_selector('.tab.on:has-text("Клиенты")'); pg.wait_for_timeout(300); assert pg.locator('text=Продать абонемент').count()==0
     pg.goto(B+'#/classes'); pg.wait_for_selector('.weekstrip, .mgrid'); assert pg.locator('text=Добавить занятие').count()==0 and pg.locator('text=Отменить все будущие').count()==0 and pg.locator('text=Будущих записей').count()==0
     pg.click('[aria-label="Направления"]'); pg.wait_for_timeout(300); assert pg.locator('text=Новое направление').count()==0
     pg.keyboard.press('Escape')

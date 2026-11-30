@@ -436,13 +436,14 @@
     box.appendChild(line);
     if (u && u.state === 'new') box.appendChild(h('button', { class: 'btn', type: 'button', onclick: () => App.installUpdate() }, App.sourceIsOwn() ? 'Обновить до ' + u.version : 'Открыть ' + u.version + ' по адресу источника'));
     const chk = h('button', { class: 'btn soft-btn chk-btn', type: 'button' }, h('span', { class: 'chk-spin', 'aria-hidden': 'true' }), h('span', { class: 'chk-lbl' }, 'Проверить обновление'));
+    const setBusy = (on) => { chk.classList.toggle('busy', on); if (on) chk.setAttribute('aria-busy', 'true'); else chk.removeAttribute('aria-busy'); chk.disabled = on; chk.querySelector('.chk-lbl').textContent = on ? 'Проверяем…' : 'Проверить обновление'; };
+    if (App.checking) setBusy(true); /* страница перерисовалась во время проверки — анимация не прерывается */
     chk.addEventListener('click', async () => {
-      if (chk.classList.contains('busy')) return;
-      chk.classList.add('busy', 'pressed'); chk.setAttribute('aria-busy', 'true'); chk.querySelector('.chk-lbl').textContent = 'Проверяем…'; chk.disabled = true;
+      if (App.checking) return;
+      App.checking = true; setBusy(true); chk.classList.add('pressed');
       setTimeout(() => chk.classList.remove('pressed'), 220); App.holdPrompt = true; /* пока идёт ручная проверка, автоокно не показываем */
       const res = await Promise.all([App.checkUpdate({ silent: true }), new Promise((r) => setTimeout(r, 900))]).then((a) => a[0]); /* анимация видна не менее 0,9 с */
-      chk.classList.remove('busy'); chk.removeAttribute('aria-busy'); chk.disabled = false; chk.querySelector('.chk-lbl').textContent = 'Проверить обновление';
-      redraw(); App.updateResultSheet(res); App.holdPrompt = false;
+      App.checking = false; redraw(); document.querySelectorAll('.chk-btn.busy').forEach((el) => { el.classList.remove('busy'); el.removeAttribute('aria-busy'); el.disabled = false; const l = el.querySelector('.chk-lbl'); if (l) l.textContent = 'Проверить обновление'; }); App.updateResultSheet(res); App.holdPrompt = false;
     });
     box.appendChild(chk);
     if (store.isAdmin) box.appendChild(h('button', { class: 'btn soft-btn', type: 'button', onclick: () => sourceSheet(redraw) }, icon('link'), 'Источник'));

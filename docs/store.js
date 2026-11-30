@@ -6,7 +6,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.1.0';
 
   /* ---------- Даты и форматирование (RU) ---------- */
   const pad = (n, w) => String(n).padStart(w || 2, '0');
@@ -715,6 +715,9 @@
     api.paidCount = (y, m) => { const p = RU.monthKey(y, m); return api.paidSubscriptions().filter((s) => s.paidDate.startsWith(p)).length; };
     api.monthlyReceipts = (y) => { const b = api.receiptsByMonth(); return Array.from({ length: 12 }, (_, i) => b[RU.monthKey(y, i + 1)] || 0); };
     api.netIncome = (y, m) => api.receipts(y, m) - api.rentExpense(y, m);
+    api.netIncomeTotal = () => { let t = 0; Object.values(api.receiptsByMonth()).forEach((v) => { t += v; }); Object.values(api.rentExpensesByMonth()).forEach((v) => { t -= v; }); return t; };
+    api.activeSubscriptionsCount = () => S.subscriptions.filter((s) => api.statusOf(s) === 'active' && api.client(s.clientID)).length;
+    api.recentVisits = (n) => S.visits.filter((v) => api.client(v.clientID)).sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : (a.createdAt < b.createdAt ? 1 : -1))).slice(0, n || 6);
     api.netIncomeYear = (y) => { let t = 0; for (let m = 1; m <= 12; m++) t += api.netIncome(y, m); return t; };
     api.monthlyNet = (y) => Array.from({ length: 12 }, (_, i) => api.netIncome(y, i + 1));
     api.receiptYears = () => {

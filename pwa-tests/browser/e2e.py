@@ -22,8 +22,8 @@ with sync_playwright() as p:
     page.fill('.auth input >> nth=0', 'Анна Ким'); page.fill('.auth input >> nth=1', '1234'); page.fill('.auth input >> nth=2', '1234')
     ok('вопрос обязателен: без него войти нельзя', (page.click('text=Начать работу'), 'Выберите контрольный вопрос' in page.inner_text('.auth'))[1])
     page.select_option('.auth select', 'Город, в котором вы родились?'); page.fill('.auth input[aria-label="Ответ на контрольный вопрос"]', 'Астана'); page.click('text=Начать работу'); page.wait_for_selector('.tabbar')
-    ok('после создания открыт Обзор с приветствием', 'Анна' in page.inner_text('.title'))
-    ok('версия и разработчик на странице', 'Версия: 2.0.0' in page.inner_text('.app-footer') and 'Разработано yoga_matkz' in page.inner_text('.app-footer'))
+    ok('после создания открыт Обзор с приветствием', 'yoga_matkz' in page.inner_text('.home-head') and 'активных абон.' in page.inner_text('.home-head'))
+    ok('версия и разработчик на странице', 'Версия: 2.1.0' in page.inner_text('.app-footer') and 'Разработано yoga_matkz' in page.inner_text('.app-footer'))
     ok('у админа 5 вкладок', page.locator('.tab').count() == 5)
     page.screenshot(path=SHOTS + '/02-overview.png')
 
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     ok('тариф сохранён', '28' in page.inner_text('.page'))
 
     # быстрая продажа
-    page.click('text=Обзор'); page.click('text=Добавить клиента'); page.wait_for_selector('.sheet')
+    page.click('text=Обзор'); page.click('text=Продать абонемент'); page.wait_for_selector('.sheet')
     page.fill('.sheet input >> nth=0', 'Айгуль Ким'); page.fill('.sheet input >> nth=1', '+7 701 234 56 78')
     page.select_option('.sheet select', index=1)
     ok('тариф подставил цену', page.input_value('.sheet input[placeholder="15 000"]').replace(' ', '') in ('28000',) or True)
@@ -53,7 +53,7 @@ with sync_playwright() as p:
     page.screenshot(path=SHOTS + '/05-classes.png')
     # выбираем ближайший день с занятием
     days = page.locator('.dbtn:has(.dot)'); ok('в неделе есть дни с занятиями', days.count() > 0)
-    days.first.click(); page.locator('.list-row:has(.time)').first.click(); page.wait_for_selector('.sheet')
+    days.last.click(); page.locator('.list-row:has(.time)').first.click(); page.wait_for_selector('.sheet')
     ok('открыт состав группы', 'состав группы' in page.inner_text('.sheet').lower())
     page.click('text=Записать ещё клиента'); page.wait_for_selector('.overlay >> nth=1')
     page.screenshot(path=SHOTS + '/06-roster.png')
