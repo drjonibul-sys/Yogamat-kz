@@ -313,12 +313,54 @@
       box.appendChild(section('О приложении'));
       box.appendChild(h('div', { class: 'card' }, row('Студия', store.state.studioName), row('Версия', Studio.APP_VERSION), h('div', { class: 'row between' }, h('span', { class: 'soft' }, 'Разработано'), h('em', null, 'yoga_matkz')),
         h('div', { class: 'card flat', style: { boxShadow: 'none' } }, navRow('book', 'Вопрос-ответ / FAQ', 'Инструкция по приложению для вашей роли', '/faq')),
+        h('button', { class: 'btn soft-btn', type: 'button', id: 'feedback-btn', onclick: () => App.feedbackForm() }, 'Написать нам'),
         h('div', { class: 'hint' }, 'Справочник асан: иллюстрации и источники указаны в карточках асан.')));
       box.appendChild(h('button', { class: 'btn danger', type: 'button', onclick: () => store.logOut() }, icon('logout'), 'Выйти'));
     };
     draw(); return page('Настройки', { back: '/overview' }, box);
   }
 
+
+  /* ---------- «Написать нам» (2.3.0) ----------
+     Сообщение уходит автоматически на почту владельца через сервис форм (адрес почты хранится в настройках сервиса и пользователю
+     не показывается) и затем открывается WhatsApp с готовым текстом на номер студии (после нажатия «Отправить» в WhatsApp). */
+  const FEEDBACK = { waNumber: '77013247664', formKey: '', formUrl: 'https://api.web3forms.com/submit' };
+  App.FEEDBACK = FEEDBACK;
+  const feedbackText = (phone, msg) => 'Приложение Yoga_matkz\nСтудия: ' + (store.state.studioName || '—') + '\nТелефон: ' + phone + '\n\n' + msg;
+  App.feedbackForm = () => {
+    UI.formSheet('Написать нам', 'Отправить', (sh) => {
+      const phone = UI.phoneInput(App.prefs.feedbackPhone || '');
+      const msg = UI.textarea({ placeholder: 'Ваш вопрос или пожелание', rows: 5, maxlength: 1500, 'aria-label': 'Сообщение' });
+      sh.body.append(UI.field('Ваш телефон', phone), UI.field('Сообщение', msg));
+      return {
+        save: async () => {
+          const ph = UI.phoneValue(phone); const text = msg.value.trim();
+          if (ph.replace(/\D/g, '').length < 11) throw new Error('Укажите свой номер телефона');
+          if (text.length < 3) throw new Error('Напишите сообщение');
+          App.setPref('feedbackPhone', ph);
+          const full = feedbackText(ph, text);
+          if (FEEDBACK.formKey) {
+            if (navigator.onLine === false) throw new Error('Нет интернета — сообщение не отправлено');
+            let ok = false;
+            try {
+              const r = await fetch(FEEDBACK.formUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ access_key: FEEDBACK.formKey, subject: 'Приложение Yoga_matkz', from_name: store.state.studioName || 'Yoga_matkz', name: store.state.studioName || '', phone: ph, message: full }) });
+              ok = r.ok;
+            } catch (e) { ok = false; }
+            if (!ok) throw new Error('Не удалось отправить. Проверьте интернет и повторите');
+          }
+          setTimeout(() => waStep(full, !!FEEDBACK.formKey), 250);
+        },
+      };
+    });
+  };
+  function waStep(full, sent) {
+    UI.sheet(sent ? 'Сообщение отправлено' : 'Отправить в WhatsApp', (sh) => {
+      sh.body.appendChild(h('p', { class: 'soft' }, sent ? 'Спасибо! Можно продублировать сообщение в WhatsApp — текст уже готов.' : 'Откройте WhatsApp — текст уже готов, останется нажать «Отправить».'));
+      sh.setFoot([h('a', { class: 'btn', href: 'https://wa.me/' + FEEDBACK.waNumber + '?text=' + encodeURIComponent(full), target: '_blank', rel: 'noopener', onclick: () => setTimeout(() => sh.close(), 300) }, 'Открыть WhatsApp'),
+        h('button', { class: 'btn soft-btn', type: 'button', onclick: () => sh.close() }, sent ? 'Не нужно' : 'Закрыть')]);
+    });
+  }
 
   /* ---------- Источник обновлений (только администратор) ---------- */
   const OWN_BASE = () => new URL('./', location.href).href;
