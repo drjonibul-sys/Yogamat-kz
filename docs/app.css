@@ -72,9 +72,10 @@ h1, h2, h3, p { margin: 0; }
   box-shadow: 0 8px 18px var(--shadow); border: 1px solid var(--hairline);
 }
 .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; color: var(--ink-soft); min-width: 0; }
-.tab .ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
+.tab .ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
 .tab.on { color: var(--sage-deep); font-weight: 600; }
-.tab.on .ico { background: var(--sage); color: var(--on-sage); }
+/* 2.2.5: без цветной подложки под активной вкладкой — активная отмечена только цветом значка и названия */
+.tab.on .ico { background: none; color: var(--sage-deep); }
 .tab svg { width: 18px; height: 18px; }
 
 .btn svg, .list-row > svg:not(.chev), .row > svg, .link svg { width: 20px; height: 20px; flex: none; }
