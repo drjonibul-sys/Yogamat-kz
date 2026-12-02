@@ -134,6 +134,11 @@
   setInterval(() => { if (!document.hidden) autoCheck(false); }, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(false); });
 
+  /* 2.2.6: закреплённая шапка получает фон (.stuck) только когда страница прокручена */
+  const syncStuck = () => { const hd = scroller.querySelector('.head.sticky'); if (hd) hd.classList.toggle('stuck', scroller.scrollTop > 6); };
+  scroller.addEventListener('scroll', syncStuck, { passive: true });
+  new MutationObserver(syncStuck).observe(scroller, { childList: true });
+
   /* 2.2.3: поворот экрана. iOS (Safari и «На экран Домой») при фиксированном масштабе оставляет ширину страницы от прежней
      ориентации и увеличивает содержимое. После поворота временно снимаем фиксацию масштаба и пересчитываем ширину,
      затем возвращаем (масштаб 100%, без автоувеличения полей — 1.14.1). */
