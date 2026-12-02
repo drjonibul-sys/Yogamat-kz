@@ -134,6 +134,23 @@
   setInterval(() => { if (!document.hidden) autoCheck(false); }, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(false); });
 
+  /* 2.2.3: поворот экрана. iOS (Safari и «На экран Домой») при фиксированном масштабе оставляет ширину страницы от прежней
+     ориентации и увеличивает содержимое. После поворота временно снимаем фиксацию масштаба и пересчитываем ширину,
+     затем возвращаем (масштаб 100%, без автоувеличения полей — 1.14.1). */
+  (function viewportOnRotate() {
+    const meta = document.querySelector('meta[name="viewport"]'); if (!meta) return;
+    const fixed = meta.getAttribute('content'); const free = 'width=device-width, initial-scale=1, viewport-fit=cover';
+    let timer = null, lastLandscape = window.innerWidth > window.innerHeight;
+    function reflow() {
+      meta.setAttribute('content', free);
+      clearTimeout(timer);
+      timer = setTimeout(() => { meta.setAttribute('content', fixed); window.scrollTo(window.scrollX, window.scrollY); }, 350);
+    }
+    function onTurn() { const land = window.innerWidth > window.innerHeight; if (land !== lastLandscape) { lastLandscape = land; reflow(); } }
+    window.addEventListener('orientationchange', () => { setTimeout(() => { lastLandscape = window.innerWidth > window.innerHeight; reflow(); }, 60); });
+    window.addEventListener('resize', onTurn);
+  })();
+
   /* ---------- запуск ---------- */
   store.load();
   store.refreshRentWindow();
