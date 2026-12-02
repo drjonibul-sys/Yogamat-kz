@@ -286,8 +286,8 @@
     draw();
     return page('Клиенты', { sticky: true, right: h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Новый клиент', onclick: () => clientForm(null) }, icon('plus')) },
       h('div', { class: 'row' }, store.isAdmin ? h('button', { class: 'btn', type: 'button', onclick: () => saleForm(null) }, 'Продать абонемент') : null,
-        h('button', { class: 'btn soft-btn', type: 'button', onclick: () => { UI.saveFile('klienty-' + today() + '.csv', store.clientsCSV(), 'text/csv;charset=utf-8'); } }, icon('download'), 'CSV'),
-        h('button', { class: 'btn soft-btn', type: 'button', onclick: () => Pdf.exportPDF('Клиенты студии', store.clientsCSV(), 'klienty-' + today() + '.pdf') }, icon('download'), 'PDF')),
+        h('button', { class: 'btn soft-btn', type: 'button', onclick: () => Pdf.exportPDF('Клиенты студии', store.clientsCSV(), 'klienty-' + today() + '.pdf') }, icon('download'), 'PDF'),
+        h('button', { class: 'btn soft-btn', type: 'button', onclick: () => { UI.saveFile('klienty-' + today() + '.csv', store.clientsCSV(), 'text/csv;charset=utf-8'); } }, icon('download'), 'CSV')),
       search, list);
   }
 
