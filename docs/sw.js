@@ -1,5 +1,5 @@
 /* Йога-студия yoga_matkz — офлайн-режим. Версия кэша совпадает с версией приложения (проверяется тестом). */
-const VERSION = '2.2.6';
+const VERSION = '2.2.7';
 const CACHE = 'yogamat-' + VERSION;
 importScripts('shell.js');
 const SHELL = self.SHELL_FILES;
