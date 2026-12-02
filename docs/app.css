@@ -365,3 +365,15 @@ h1, h2, h3, .title, .h2, .h3, .num, .hstat b, .stat b, .avatar, .sheet-title, .h
 .title, .h2, .h3 { font-weight: 600; }
 .faq-part, .faq-item { font-family: "Times New Roman", Times, serif; }
 .home-head .eyebrow::first-letter { text-transform: uppercase; }
+
+/* 2.2.4: телефон в альбомной ориентации — рабочая область на всю ширину экрана; таблица «Визиты» показывает столбцы,
+   скрытые в книжной (дни недели и «Примечание» помещаются без прокрутки либо почти без неё). Шрифты не меняются. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .page { max-width: none; }
+  .att-table { min-width: 0; }
+  .att-table .name-col { min-width: 96px; max-width: 110px; }
+  .att-table .num-col { min-width: 48px; }
+  .att-table .day-col { min-width: 38px; }
+  .att-table .note-col { min-width: 120px; }
+  .att-table th, .att-table td { padding: 6px 4px; }
+}
