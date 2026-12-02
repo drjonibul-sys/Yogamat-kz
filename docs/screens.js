@@ -259,6 +259,7 @@
       h('div', { class: 'row top' }, h('div', { class: 'grow stack s8' },
         h('div', { class: 'soft eyebrow' }, RU.weekdayTitle(now)),
         h('div', { class: 'row studio-title', style: { gap: '10px' } }, h('img', { src: store.logoSrc(), alt: '', width: 30, height: 30, style: { borderRadius: '8px', objectFit: 'contain' } }), h('h1', { class: 'title' }, store.state.studioName)), App.offlineBadge()),
+        h('button', { class: 'icon-btn', type: 'button', id: 'home-feedback', 'aria-label': 'Написать нам', title: 'Написать нам', onclick: () => App.feedbackForm() }, icon('chat')),
         h('button', { class: 'icon-btn help-btn', type: 'button', 'aria-label': 'Инструкция', title: 'Инструкция', onclick: () => App.go('/faq') }, '?'),
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Настройки', onclick: () => App.go('/settings') }, icon('gear')),
         h('button', { class: 'avatar', type: 'button', 'aria-label': 'Мой аккаунт', onclick: () => App.accountSheet(), style: { width: '46px', height: '46px', border: '1px solid var(--sage)' } }, (u ? u.name : '?').trim()[0].toUpperCase())),

@@ -15,6 +15,8 @@ with sync_playwright() as p:
     pg.select_option('.auth select','Город, в котором вы родились?'); pg.fill('.auth input[aria-label="Ответ на контрольный вопрос"]','Астана')
     pg.click('.auth button.btn >> nth=-1'); pg.wait_for_selector('.tabbar')
     pg.evaluate("App.FEEDBACK.formKey='test-key'")
+    pg.wait_for_selector('#home-feedback'); ok('кнопка на главном экране рядом с «?»', pg.evaluate("(()=>{const f=document.getElementById('home-feedback'),q=document.querySelector('.help-btn');return f.nextElementSibling===q})()"))
+    pg.click('#home-feedback'); pg.wait_for_selector('.overlay'); ok('с главного экрана открывается окно', 'Написать нам' in pg.inner_text('.overlay')); pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.overlay .close, .overlay [aria-label=Закрыть]').forEach(b=>b.click())"); pg.wait_for_timeout(400)
     pg.goto(B+'#/settings'); pg.wait_for_selector('#feedback-btn'); ok('кнопка «Написать нам» в настройках','Написать нам' in pg.inner_text('#feedback-btn'))
     pg.click('#feedback-btn'); pg.wait_for_selector('.overlay')
     pg.click('.overlay .btn >> text=Отправить'); ok('без данных — ошибка', pg.locator('.overlay .err').count()==1)
