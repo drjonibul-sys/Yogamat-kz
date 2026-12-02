@@ -293,7 +293,7 @@
       const ymState = { year: thisYear, month: new Date().getMonth() + 1 };
       box.appendChild(section('Табель визитов'));
       box.appendChild(h('div', { class: 'card' }, periodPicker(ymState, () => {}), h('button', { class: 'btn soft-btn', type: 'button', onclick: () => UI.saveFile('vizity-' + RU.monthKey(ymState.year, ymState.month) + '.csv', store.visitsCSV(ymState.year, ymState.month), 'text/csv;charset=utf-8') }, icon('download'), 'Скачать табель (CSV)'),
-        h('button', { class: 'btn soft-btn', type: 'button', onclick: () => Pdf.exportPDF('Табель визитов — ' + RU.months[ymState.month - 1] + ' ' + ymState.year, store.visitsCSV(ymState.year, ymState.month), 'vizity-' + RU.monthKey(ymState.year, ymState.month) + '.pdf') }, icon('download'), 'Скачать табель (PDF, A4)'),
+        h('button', { class: 'btn soft-btn', type: 'button', onclick: () => Pdf.exportPDF('Табель визитов — ' + RU.months[ymState.month - 1] + ' ' + ymState.year, store.visitsCSV(ymState.year, ymState.month), 'vizity-' + RU.monthKey(ymState.year, ymState.month) + '.pdf') }, icon('download'), 'Скачать табель (PDF)'),
         h('div', { class: 'hint' }, 'Файл открывается в Excel и «Numbers».')));
       if (store.isAdmin) {
         box.appendChild(section('Данные'));

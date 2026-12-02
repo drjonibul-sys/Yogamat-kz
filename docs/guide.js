@@ -3,7 +3,7 @@
    и отмечайте это в CHANGELOG-PWA.md. Тест pwa-tests/store.test.js проверяет, что инструкция подключена. */
 (function () {
   'use strict';
-  const GUIDE_REV = '2.2.8';
+  const GUIDE_REV = '2.2.9';
 
   /* [заголовок, [абзацы…]] — абзац, начинающийся с «• », выводится пунктом списка */
   const TRAINER = [

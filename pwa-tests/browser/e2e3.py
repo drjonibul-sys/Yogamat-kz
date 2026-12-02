@@ -23,7 +23,7 @@ with sync_playwright() as p:
     # кнопка и окно
     page.goto(BASE + '#/clients'); page.wait_for_selector('text=PDF'); page.click('.btn:has-text("PDF")'); page.wait_for_selector('text=PDF готов', timeout=20000)
     ok('кнопка «PDF» открывает окно готового файла', 'A4 книжный' in page.inner_text('.sheet')); page.keyboard.press('Escape')
-    page.goto(BASE + '#/settings'); page.wait_for_selector('text=Скачать табель (PDF, A4)'); page.click('text=Скачать табель (PDF, A4)'); page.wait_for_selector('text=PDF готов', timeout=20000)
+    page.goto(BASE + '#/settings'); page.wait_for_selector('text=Скачать табель (PDF)'); page.click('text=Скачать табель (PDF)'); page.wait_for_selector('text=PDF готов', timeout=20000)
     ok('табель визитов: PDF создаётся даже без записей', True); page.keyboard.press('Escape')
     page.goto(BASE + '#/debts'); page.wait_for_selector('.btn:has-text("PDF")'); page.click('.btn:has-text("PDF")'); page.wait_for_selector('text=PDF готов', timeout=20000); ok('долги: PDF создаётся', True)
     b.close()
