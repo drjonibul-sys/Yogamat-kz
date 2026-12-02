@@ -14,7 +14,7 @@
   const authRoot = h('div', { class: 'auth', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Вход' });
   document.body.appendChild(authRoot);
 
-  const TABS = [['overview', 'Обзор', 'home'], ['clients', 'Клиенты', 'people'], ['visits', 'Визиты', 'calendar'], ['income', 'Доход', 'chart'], ['classes', 'Классы', 'lotus']];
+  const TABS = [['overview', 'Обзор', 'home'], ['clients', 'Клиенты', 'people'], ['visits', 'Визиты', 'calendar'], ['income', 'Доход', 'chart'], ['classes', 'Расписание', 'lotus']];
 
   /* ---------- маршруты ---------- */
   function parse() {
@@ -36,7 +36,7 @@
     clear(tabbar);
     const tabs = TABS.filter((t) => t[0] !== 'income' || store.isAdmin);
     tabbar.appendChild(h('nav', { class: 'tabbar', 'aria-label': 'Разделы' }, tabs.map(([id, title, ic]) => h('button', { class: 'tab' + (route.tab === id ? ' on' : ''), type: 'button', 'aria-current': route.tab === id ? 'page' : null, onclick: () => { if (location.hash === '#/' + id) scroller.scrollTo({ top: 0, behavior: 'smooth' }); else App.go('/' + id); } },
-      h('span', { class: 'ico' }, icon(ic)), h('span', null, id === 'classes' && store.isSolo ? 'Расписание' : title)))));
+      h('span', { class: 'ico' }, icon(ic)), h('span', null, title)))));
     document.title = store.state.studioName || 'yoga_matkz';
     if (bgImg.getAttribute('src') !== store.logoSrc()) bgImg.src = store.logoSrc();
     if (App.promptUpdate && App.update && App.update.state === 'new') setTimeout(App.promptUpdate, 600);

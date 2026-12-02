@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.goto(B+'#/settings'); pg.wait_for_selector('text=Восстановить базу из файла JSON')
     with pg.expect_file_chooser() as fc: pg.click('text=Восстановить базу из файла JSON')
     fc.value.set_files('/tmp/many.json'); pg.wait_for_selector('.overlay >> text=Восстановить'); pg.locator('.overlay').last.locator('button:has-text("Восстановить")').click(); pg.wait_for_selector('text=Загружено из прежнего')
-    for url,name in [('#/clients','Клиенты'),('#/visits','Визиты'),('#/income','Доход'),('#/classes','Классы')]:
+    for url,name in [('#/clients','Клиенты'),('#/visits','Визиты'),('#/income','Доход'),('#/classes','Расписание')]:
         pg.goto(B+url); pg.wait_for_selector('.head.sticky'); pg.wait_for_timeout(400)
         pg.evaluate("document.getElementById('main').scrollTop = 600"); pg.wait_for_timeout(250)
         st=pg.evaluate("document.getElementById('main').scrollTop"); top=pg.evaluate("document.querySelector('.head.sticky').getBoundingClientRect().top")

@@ -552,7 +552,7 @@
       }
     };
     draw();
-    return page('Классы', { sticky: true, right: h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Направления', onclick: directionsSheet }, icon('lotus')) }, body,
+    return page('Расписание', { sticky: true, right: h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Направления', onclick: directionsSheet }, icon('lotus')) }, body,
       h('button', { class: 'btn soft-btn', type: 'button', onclick: directionsSheet }, 'Все направления'));
   }
 

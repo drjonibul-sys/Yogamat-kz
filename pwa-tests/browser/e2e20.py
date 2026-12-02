@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.select_option('.auth select','Город, в котором вы родились?'); pg.fill('.auth input[aria-label="Ответ на контрольный вопрос"]','Астана'); pg.click('text=Начать работу'); pg.wait_for_selector('.tabbar')
     ok('режим solo сохранён', pg.evaluate("App.store.mode")=='solo')
     ok('одно направление вместо 16', pg.evaluate("App.store.state.classes.length")==1 and pg.evaluate("App.store.state.classes[0].name")=='Хатха-йога')
-    ok('вкладка «Расписание» вместо «Классы»', 'Расписание' in tx(pg,'.tabbar') and 'Классы' not in tx(pg,'.tabbar'))
+    ok('вкладка «Расписание» вместо «Классы»', 'Расписание' in tx(pg,'.tabbar'))
     ok('4 вкладки без пустых', pg.locator('.tab').count()==5)
     pg.goto(B+'#/income'); pg.wait_for_selector('text=Платежи'); t=tx(pg,'#main')
     ok('Доход: нет раздела «Тренеры»', 'По нагрузке' not in t and 'Долги' in t)
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     # переключение в студию
     pg.click('.seg >> text=Студия'); pg.click('button:has-text("Сменить")'); pg.wait_for_timeout(400)
     ok('переключено в студию, данные на месте', pg.evaluate("App.store.mode")=='studio' and pg.evaluate("App.store.state.clients.length")==1)
-    ok('вкладка «Классы» вернулась', 'Классы' in tx(pg,'.tabbar'))
+    ok('вкладка «Расписание» осталась', 'Расписание' in tx(pg,'.tabbar'))
     pg.reload(); pg.wait_for_selector('.auth,.tabbar'); ok('режим сохраняется после перезапуска', pg.evaluate("App.store.mode")=='studio')
     # бэкап хранит режим
     ok('снимок содержит mode', pg.evaluate("App.store.snapshot().mode")=='studio')
