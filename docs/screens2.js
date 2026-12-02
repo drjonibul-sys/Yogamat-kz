@@ -447,7 +447,7 @@
     });
     box.appendChild(chk);
     if (store.isAdmin) box.appendChild(h('button', { class: 'btn soft-btn', type: 'button', onclick: () => sourceSheet(redraw) }, icon('link'), 'Источник'));
-    box.appendChild(h('div', { class: 'card flat', style: { boxShadow: 'none' } }, toggle('Проверять обновления автоматически', App.prefs.autoUpdate !== false, (v) => { App.setPref('autoUpdate', v); if (v) App.checkUpdate(); }, 'При запуске, возврате в приложение и раз в 30 минут; предложит установить')));
+    box.appendChild(h('div', { class: 'card flat', style: { boxShadow: 'none' } }, toggle('Проверять обновления автоматически', App.prefs.autoUpdate !== false, (v) => { App.setPref('autoUpdate', v); if (v) App.checkUpdate(); })));
     return box;
   }
   App.routes['/income'] = { tab: 'income', build: gate(income) };
