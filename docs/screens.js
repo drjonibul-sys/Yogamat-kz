@@ -440,7 +440,8 @@
   function visitsPage() {
     const view = prefs.visitsView === 'log' ? 'log' : 'week';
     const seg = h('div', { class: 'seg' }, chip('Неделя', view === 'week', () => { setPref('visitsView', 'week'); App.rerender(); }), chip('Журнал', view === 'log', () => { setPref('visitsView', 'log'); App.rerender(); }));
-    return page('Визиты', { sticky: true, right: h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Отметить визит', onclick: () => markVisitForm() }, icon('plus')) }, seg, ...(view === 'week' ? weekGrid() : visitsJournal()));
+    const right = h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, h('button', { class: 'icon-btn', type: 'button', id: 'visits-export', 'aria-label': 'Выгрузка посещений по дням', onclick: () => App.visitsExport() }, icon('download')), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Отметить визит', onclick: () => markVisitForm() }, icon('plus')));
+    return page('Визиты', { sticky: true, right }, seg, ...(view === 'week' ? weekGrid() : visitsJournal()));
   }
 
   /* ---------- Классы и расписание ---------- */

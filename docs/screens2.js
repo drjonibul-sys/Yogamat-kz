@@ -92,6 +92,42 @@
     });
   }
 
+  /* ---------- Выгрузка посещений по дням: неделя / месяц / свой интервал ---------- */
+  function visitsExportSheet() {
+    UI.sheet('Посещения по дням', (s) => {
+      const d = new Date(); const today = RU.key(d); const mon = RU.startOfWeek(d);
+      const state = { kind: 'week', week: RU.key(mon), year: d.getFullYear(), month: d.getMonth() + 1, from: RU.key(new Date(d.getFullYear(), d.getMonth(), 1)), to: today };
+      const body = h('div', { class: 'stack' }); s.body.appendChild(body);
+      const weeks = []; for (let i = 0; i < 30; i++) { const st = RU.addDaysToDate(mon, -7 * i); weeks.push({ value: RU.key(st), label: RU.weekRange(st) + (i === 0 ? ' · текущая' : i === 1 ? ' · прошлая' : '') + (st.getFullYear() !== d.getFullYear() ? ' ' + st.getFullYear() : '') }); }
+      const draw = () => {
+        clear(body); const seg = h('div', { class: 'seg' });
+        [['week', 'Неделя'], ['month', 'Месяц'], ['custom', 'Свой интервал']].forEach(([k, l]) => seg.appendChild(chip(l, state.kind === k, () => { state.kind = k; draw(); })));
+        body.appendChild(seg);
+        let from, to, label;
+        if (state.kind === 'week') {
+          body.appendChild(field('Неделя (с понедельника по воскресенье)', select(weeks, state.week, (e) => { state.week = e.target.value; draw(); })));
+          from = state.week; to = RU.addDays(6, from); label = RU.shortDate(from) + ' — ' + RU.shortDate(to);
+        } else if (state.kind === 'month') {
+          body.appendChild(periodPicker(state, draw)); [from, to, label] = periodRange('month', state.year, state.month);
+        } else {
+          const f = input({ type: 'date', value: state.from, 'aria-label': 'С даты', onchange: (e) => { state.from = e.target.value; draw(); } }); const t = input({ type: 'date', value: state.to, 'aria-label': 'По дату', onchange: (e) => { state.to = e.target.value; draw(); } });
+          body.appendChild(h('div', { class: 'row' }, h('div', { class: 'grow' }, field('С', f)), h('div', { class: 'grow' }, field('По', t))));
+          from = state.from; to = state.to; label = RU.shortDate(from) + ' — ' + RU.shortDate(to);
+        }
+        let m = null, err = '';
+        try { m = store.attendanceMatrix(from, to); } catch (e) { err = e.message; }
+        body.appendChild(err ? h('div', { class: 'card warn' }, err) : h('div', { class: 'card tint' }, h('div', { class: 'soft small' }, label + ' · ' + m.days.length + ' ' + RU.plural(m.days.length, 'день', 'дня', 'дней')),
+          h('div', { class: 'h2 num' }, 'Посещений: ' + m.visits), h('div', { class: 'soft small' }, 'Клиентов: ' + m.rows.length + ' · пропусков: ' + m.absences + (m.transfers ? ' · переносов: ' + m.transfers : ''))));
+        const name = 'poseshcheniya-' + from + '_' + to;
+        body.appendChild(h('button', { class: 'btn', type: 'button', id: 'va-pdf', disabled: !m, onclick: () => Pdf.exportPDF('Посещения по дням — ' + label, '', name + '.pdf', store.state.studioName + ' · ' + label, m) }, icon('download'), 'Создать PDF (A4, альбомный)'));
+        body.appendChild(h('button', { class: 'btn soft-btn', type: 'button', id: 'va-csv', disabled: !m, onclick: () => UI.saveFile(name + '.csv', store.attendanceCSV(from, to), 'text/csv;charset=utf-8') }, icon('download'), 'Скачать CSV (Excel)'));
+        body.appendChild(h('div', { class: 'hint' }, 'Таблица: клиенты по строкам, дни по столбцам. 1 — посещение, Н — пропуск, П — перенос. Не больше ' + store.MATRIX_MAX_DAYS + ' дней за раз.'));
+      };
+      draw();
+    });
+  }
+  App.visitsExport = visitsExportSheet;
+
   /* ---------- Платежи ---------- */
   function payments() {
     const st = nowState(); const box = h('div', { class: 'stack' });
@@ -292,7 +328,7 @@
         trainerOnly ? toggle('Только мои занятия', !!App.prefs.onlyMine, (v) => App.setPref('onlyMine', v)) : null));
       const ymState = { year: thisYear, month: new Date().getMonth() + 1 };
       box.appendChild(section('Табель визитов'));
-      box.appendChild(h('div', { class: 'card' }, periodPicker(ymState, () => {}), h('button', { class: 'btn soft-btn', type: 'button', onclick: () => UI.saveFile('vizity-' + RU.monthKey(ymState.year, ymState.month) + '.csv', store.visitsCSV(ymState.year, ymState.month), 'text/csv;charset=utf-8') }, icon('download'), 'Скачать табель (CSV)'),
+      box.appendChild(h('div', { class: 'card' }, h('button', { class: 'btn', type: 'button', id: 'settings-attendance', onclick: () => visitsExportSheet() }, icon('calendar'), 'Посещения по дням (таблица)…'), h('div', { class: 'hint' }, 'Неделя, месяц или свой интервал: клиенты по строкам, дни по столбцам.'), h('div', { class: 'soft small', style: { marginTop: '6px' } }, 'Журнал визитов списком (по месяцу):'), periodPicker(ymState, () => {}), h('button', { class: 'btn soft-btn', type: 'button', onclick: () => UI.saveFile('vizity-' + RU.monthKey(ymState.year, ymState.month) + '.csv', store.visitsCSV(ymState.year, ymState.month), 'text/csv;charset=utf-8') }, icon('download'), 'Скачать табель (CSV)'),
         h('button', { class: 'btn soft-btn', type: 'button', onclick: () => Pdf.exportPDF('Табель визитов — ' + RU.months[ymState.month - 1] + ' ' + ymState.year, store.visitsCSV(ymState.year, ymState.month), 'vizity-' + RU.monthKey(ymState.year, ymState.month) + '.pdf') }, icon('download'), 'Скачать табель (PDF)'),
         h('div', { class: 'hint' }, 'Файл открывается в Excel и «Numbers».')));
       if (store.isAdmin) {

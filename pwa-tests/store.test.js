@@ -452,6 +452,23 @@ const sale = (s, extra) => s.addQuickSale(Object.assign({ name: 'Айгуль', 
     throws(() => s.updateRentPeriod(per(9).id, { amount: 1, paid: false }), 'только администратор'); throws(() => s.updateRentSettings({ monthlyAmount: 1, startYear: 2026, startMonth: 8 }), 'только администратор');
   });
 
+  await test('посещения по дням: матрица, итоги, CSV, ограничения', () => {
+    const s = mk(); const a = sale(s, { name: 'Айгуль' }); const b = sale(s, { name: 'Бота', phone: '+7 702' }); sale(s, { name: 'Без отметок', phone: '+7 703' });
+    s.markVisit(a.id, '2026-11-16'); s.markVisit(a.id, '2026-11-18'); s.markVisit(b.id, '2026-11-18'); s.markAbsence(b.id, '2026-11-17');
+    const m = s.attendanceMatrix('2026-11-16', '2026-11-22');
+    assert.strictEqual(m.days.length, 7); assert.strictEqual(m.days[0].label, 'Пн 16.11'); assert.strictEqual(m.days[5].weekend, true);
+    assert.deepStrictEqual(m.rows.map((r) => r.client.name), ['Айгуль', 'Бота']); // без отметок — не попадают
+    assert.deepStrictEqual(m.rows[0].cells, ['1', '', '1', '', '', '', '']); assert.deepStrictEqual(m.rows[1].cells, ['', 'Н', '1', '', '', '', '']);
+    assert.deepStrictEqual(m.dayTotals, [1, 0, 2, 0, 0, 0, 0]); assert.strictEqual(m.visits, 3); assert.strictEqual(m.absences, 1);
+    const csv = s.attendanceCSV('2026-11-16', '2026-11-22'); assert(csv.includes('Клиент;Пн 16.11;Вт 17.11')); assert(csv.includes('Всего за день;1;;2;;;;;3;1;0'));
+    assert.strictEqual(s.attendanceMatrix('2026-11-01', '2026-11-30').days.length, 30); // месяц
+    assert.strictEqual(s.attendanceMatrix('2026-11-16', '2026-11-16').days.length, 1); // один день
+    assert.strictEqual(s.attendanceMatrix('2026-12-01', '2026-12-07').rows.length, 0); // нет данных
+    throws(() => s.attendanceMatrix('2026-11-20', '2026-11-10'), 'Проверьте даты'); throws(() => s.attendanceMatrix('2026-01-01', '2026-06-30'), 'не больше 62');
+    s.cycleAttendance(a.id, '2026-11-17'); s.cycleAttendance(a.id, '2026-11-17'); // визит → пропуск
+    s.transferAbsence(a.id, '2026-11-17', '2026-11-19'); const m2 = s.attendanceMatrix('2026-11-16', '2026-11-22'); assert.deepStrictEqual(m2.rows[0].cells, ['1', 'П', '1', '1', '', '', '']); assert.strictEqual(m2.transfers, 1);
+  });
+
   await test('версия в sw.js, store.js и index совпадает', () => {
     const fs = require('fs'); const sw = fs.readFileSync(__dirname + '/../docs/sw.js', 'utf8');
     assert.strictEqual(/VERSION = '([\d.]+)'/.exec(sw)[1], require('../docs/store.js').APP_VERSION);
