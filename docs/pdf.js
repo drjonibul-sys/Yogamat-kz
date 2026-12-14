@@ -69,12 +69,57 @@
     return { blob: doc.output('blob'), pages: n };
   }
 
-  async function exportPDF(title, csv, filename, subtitle) {
+  /* таблица «клиент × день» (store.attendanceMatrix): A4 альбомный; при длинном периоде дни делятся на блоки по 31 дню */
+  async function buildMatrix(title, m, subtitle) {
+    await script('vendor/jspdf.umd.min.js'); await script('vendor/jspdf.plugin.autotable.min.js');
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+    doc.addFileToVFS('DejaVuSans.ttf', await fontB64('font-regular.ttf')); doc.addFont('DejaVuSans.ttf', 'DejaVu', 'normal');
+    doc.addFileToVFS('DejaVuSans-Bold.ttf', await fontB64('font-bold.ttf')); doc.addFont('DejaVuSans-Bold.ttf', 'DejaVu', 'bold');
+    const M = 10, W = doc.internal.pageSize.getWidth(), Hh = doc.internal.pageSize.getHeight(), avail = W - 2 * M, PER = 31;
+    doc.setFont('DejaVu', 'bold'); doc.setFontSize(15); doc.setTextColor(31, 42, 34); doc.text(title, M, 15);
+    doc.setFont('DejaVu', 'normal'); doc.setFontSize(8.5); doc.setTextColor(110, 124, 111); doc.text(subtitle || '', M, 20.5);
+    const blocks = []; for (let i = 0; i < m.days.length; i += PER) blocks.push([i, Math.min(m.days.length, i + PER)]);
+    const nameW = 42, sumW = 13;
+    blocks.forEach(([a, b], bi) => {
+      const days = m.days.slice(a, b); const nd = days.length; const dayW = Math.min(16, (avail - nameW - 3 * sumW) / nd); const fs = nd > 20 ? 7 : 9;
+      let startY = 25; if (bi > 0) doc.addPage();
+      if (blocks.length > 1) { doc.setFont('DejaVu', 'bold'); doc.setFontSize(9); doc.setTextColor(31, 42, 34); doc.text('Дни: ' + days[0].label.split(' ')[1] + ' — ' + days[nd - 1].label.split(' ')[1] + ' (часть ' + (bi + 1) + ' из ' + blocks.length + ')', M, 25.5); startY = 29; }
+      const sum = (r, k) => r.cells.slice(a, b).filter((c) => (k === 'v' ? +c > 0 : k === 'a' ? c === 'Н' : c === 'П')).reduce((s, c) => s + (k === 'v' ? +c : 1), 0);
+      const RUm = Studio.RU; const groups = []; days.forEach((d) => { const k = d.key.slice(0, 7); const g = groups[groups.length - 1]; if (g && g.k === k) g.n++; else groups.push({ k, n: 1 }); });
+      const monthRow = [{ content: 'Клиент', rowSpan: 2, styles: { halign: 'left', valign: 'middle' } }].concat(groups.map((g) => ({ content: g.n < 4 ? RUm.months[+g.k.slice(5) - 1].slice(0, 3) : RUm.months[+g.k.slice(5) - 1] + ' ' + g.k.slice(0, 4), colSpan: g.n, styles: { halign: 'center', fillColor: [64, 92, 60] } })), ['Посещ.', 'Пропуск', 'Перенос'].map((x) => ({ content: x, rowSpan: 2, styles: { halign: 'center', valign: 'middle' } })));
+      const dayRow = days.map((d) => d.label.split(' ')[0] + '\n' + d.key.slice(8));
+      const body = m.rows.map((r) => [r.client.name].concat(r.cells.slice(a, b), [sum(r, 'v') || '', sum(r, 'a') || '', sum(r, 't') || '']));
+      const dt = m.dayTotals.slice(a, b); const tv = body.reduce((s, r) => s + (+r[nd + 1] || 0), 0), ta = body.reduce((s, r) => s + (+r[nd + 2] || 0), 0), tt = body.reduce((s, r) => s + (+r[nd + 3] || 0), 0);
+      const foot = [['Всего за день'].concat(dt.map((x) => x || ''), [tv || '', ta || '', tt || ''])];
+      const columnStyles = { 0: { cellWidth: nameW, halign: 'left' } }; for (let i = 1; i <= nd; i++) columnStyles[i] = { cellWidth: dayW, halign: 'center' }; for (let i = nd + 1; i <= nd + 3; i++) columnStyles[i] = { cellWidth: sumW, halign: 'center' };
+      doc.autoTable({ columnStyles, head: [monthRow, dayRow], body: body.length ? body : [['Нет отметок за период'].concat(Array(nd + 3).fill(''))], foot: body.length ? foot : undefined, showFoot: 'lastPage', startY, margin: { left: M, right: M, top: 12, bottom: 14 },
+        styles: { font: 'DejaVu', fontSize: fs, cellPadding: { top: 1.3, bottom: 1.3, left: 0.6, right: 0.6 }, textColor: [31, 42, 34], lineColor: [210, 218, 205], lineWidth: 0.1, overflow: 'linebreak', valign: 'middle' },
+        headStyles: { fillColor: [92, 122, 88], textColor: 255, fontStyle: 'bold', fontSize: Math.min(fs, 7), halign: 'center' }, footStyles: { fillColor: [226, 233, 220], textColor: [31, 42, 34], fontStyle: 'bold' }, alternateRowStyles: { fillColor: [247, 249, 244] }, theme: 'grid', rowPageBreak: 'avoid',
+        didParseCell: (d) => {
+          const c = d.column.index; if (c === 0) { d.cell.styles.halign = 'left'; return; } d.cell.styles.halign = 'center';
+          if (c >= 1 && c <= nd && days[c - 1].weekend && !(d.section === 'head' && d.row.index === 0)) { if (d.section === 'head') d.cell.styles.fillColor = [128, 150, 120]; else d.cell.styles.fillColor = [236, 240, 230]; }
+          if (d.section === 'body' && c >= 1 && c <= nd) { const v = d.cell.raw; if (v === 'Н') { d.cell.styles.textColor = [176, 58, 46]; d.cell.styles.fontStyle = 'bold'; } else if (v === 'П') { d.cell.styles.textColor = [160, 110, 20]; d.cell.styles.fontStyle = 'bold'; } }
+        } });
+      let y = doc.lastAutoTable.finalY + 6;
+      if (bi === blocks.length - 1) {
+        if (y > Hh - 24) { doc.addPage(); y = 18; }
+        doc.setFont('DejaVu', 'normal'); doc.setFontSize(8); doc.setTextColor(60, 72, 62);
+        doc.text('Условные обозначения: 1 — посещение; Н — пропуск (занятие сгорело); П — занятие перенесено на другую дату. Выходные дни выделены.', M, y);
+        doc.text('Итого за период: посещений — ' + m.visits + ', пропусков — ' + m.absences + ', переносов — ' + m.transfers + '; клиентов с отметками — ' + m.rows.length + '.', M, y + 4.5);
+      }
+    });
+    const n = doc.getNumberOfPages();
+    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('DejaVu', 'normal'); doc.setFontSize(7.5); doc.setTextColor(110, 124, 111);
+      doc.text('Версия ' + Studio.APP_VERSION + ' · Разработано yoga_matkz', M, Hh - 7); doc.text('Стр. ' + i + ' из ' + n, W - M, Hh - 7, { align: 'right' }); }
+    return { blob: doc.output('blob'), pages: n, landscape: true };
+  }
+
+  async function exportPDF(title, csv, filename, subtitle, matrix) {
     toast('Готовим PDF…');
-    let res; try { res = await build(title, csv, subtitle || (App.store.state.studioName + ' · ' + Studio.RU.shortDate(App.today()))); } catch (e) { toast(e.message || 'Не удалось создать PDF'); return; }
+    let res; try { res = matrix ? await buildMatrix(title, matrix, subtitle || (App.store.state.studioName + ' · ' + Studio.RU.shortDate(App.today()))) : await build(title, csv, subtitle || (App.store.state.studioName + ' · ' + Studio.RU.shortDate(App.today()))); } catch (e) { toast(e.message || 'Не удалось создать PDF'); return; }
     const file = new File([res.blob], filename, { type: 'application/pdf' }); const url = URL.createObjectURL(res.blob);
     sheet('PDF готов', (s) => {
-      s.body.appendChild(h('div', { class: 'card' }, h('div', { class: 'h3' }, title), h('div', { class: 'soft small' }, filename + ' · A4 книжный · страниц: ' + res.pages + ' · ' + Math.max(1, Math.round(res.blob.size / 1024)) + ' КБ')));
+      s.body.appendChild(h('div', { class: 'card' }, h('div', { class: 'h3' }, title), h('div', { class: 'soft small' }, filename + (res.landscape ? ' · A4 альбомный' : ' · A4 книжный') + ' · страниц: ' + res.pages + ' · ' + Math.max(1, Math.round(res.blob.size / 1024)) + ' КБ')));
       const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
       const save = h('button', { class: 'btn', type: 'button', onclick: async () => {
         if (canShare) { try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }

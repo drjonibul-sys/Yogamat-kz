@@ -6,7 +6,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const APP_VERSION = '2.4.0';
+  const APP_VERSION = '2.5.0';
 
   /* ---------- Даты и форматирование (RU) ---------- */
   const pad = (n, w) => String(n).padStart(w || 2, '0');
@@ -913,6 +913,31 @@
         rows.push([RU.shortDate(v.date), RU.time(new Date(v.createdAt)), c ? c.name : '—', k ? k.name : '', s ? s.tariffName : '']);
       });
       return csv(rows);
+    };
+    /* посещения по дням: таблица «клиент × день» за период [from..to] (ключи YYYY-MM-DD, не более 62 дней).
+       В ячейке: число посещений (1), «Н» — пропуск (занятие сгорело), «П» — занятие перенесено на другую дату. */
+    api.MATRIX_MAX_DAYS = 62;
+    api.attendanceMatrix = (from, to) => {
+      if (!RU.isValidDay(from) || !RU.isValidDay(to) || from > to) fail('Проверьте даты: начало должно быть не позже конца');
+      const n = RU.daysBetween(from, to) + 1;
+      if (n > api.MATRIX_MAX_DAYS) fail('Интервал не больше ' + api.MATRIX_MAX_DAYS + ' дней (около двух месяцев). Выберите период короче.');
+      const p2 = (x) => String(x).padStart(2, '0'); const days = []; const idx = {};
+      for (let i = 0; i < n; i++) { const key = RU.addDays(i, from), d = RU.date(key), wd = RU.weekdayIndex(d); idx[key] = i; days.push({ key, label: RU.weekdayShort[wd - 1] + ' ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1), weekend: wd >= 6 }); }
+      const map = new Map(); const rowOf = (id) => { if (!map.has(id)) map.set(id, { cells: Array(n).fill(''), visits: 0, absences: 0, transfers: 0 }); return map.get(id); };
+      S.visits.forEach((v) => { const i = idx[v.date]; if (i == null || !api.client(v.clientID)) return; const r = rowOf(v.clientID); r.cells[i] = String((+r.cells[i] || 0) + 1); r.visits++; });
+      S.absences.forEach((a) => { const i = idx[a.date]; if (i == null || !api.client(a.clientID)) return; const r = rowOf(a.clientID); if (r.cells[i] !== '') return; if (a.transferredTo) { r.cells[i] = 'П'; r.transfers++; } else { r.cells[i] = 'Н'; r.absences++; } });
+      const rows = Array.from(map.keys()).map((id) => Object.assign({ client: api.client(id) }, map.get(id))).sort((a, b) => RU.compare(a.client.name, b.client.name));
+      const dayTotals = days.map((_, i) => rows.reduce((s, r) => s + (+r.cells[i] || 0), 0));
+      const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
+      return { from, to, days, rows, dayTotals, visits: sum('visits'), absences: sum('absences'), transfers: sum('transfers') };
+    };
+    api.attendanceCSV = (from, to) => {
+      const m = api.attendanceMatrix(from, to);
+      const out = [['Клиент'].concat(m.days.map((d) => d.label), ['Посещений', 'Пропусков', 'Переносов'])];
+      m.rows.forEach((r) => out.push([r.client.name].concat(r.cells, [r.visits, r.absences, r.transfers])));
+      if (m.rows.length) out.push(['Всего за день'].concat(m.dayTotals.map((x) => x || ''), [m.visits, m.absences, m.transfers]));
+      out.push([]); out.push(['1 — посещение; Н — пропуск (занятие сгорело); П — занятие перенесено на другую дату']);
+      return csv(out);
     };
     /* отчёт по платежам за период [from..to] (ключи YYYY-MM-DD): оплаты абонементов и оплаченная аренда */
     api.paymentsReport = (from, to) => {
